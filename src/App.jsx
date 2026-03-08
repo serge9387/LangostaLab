@@ -19,6 +19,10 @@ const GLOBAL_STYLE = `
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
   textarea:focus { outline: none; }
   input:focus { outline: none; }
+  .lbst-pulse { animation: lbstPulse 2.5s ease-in-out infinite; }
+  @keyframes lbstPulse { 0%,100%{opacity:1} 50%{opacity:0.72} }
+  .lbst-spin { animation: lbstSpin 8s linear infinite; }
+  @keyframes lbstSpin { from{transform-origin:center;transform:rotate(0deg)} to{transform:rotate(360deg)} }
 `;
 
 // ─── DATOS DE ESCENARIOS ───────────────────────────────────────────────────
@@ -328,6 +332,189 @@ const nowFull = () => {
   return d.toLocaleDateString('es-CO', { weekday:'short', day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
 };
 
+// ─── LANGOSTA: MAPA DE PARTES ──────────────────────────────────────────────
+const LOBSTER_PARTS = [
+  { key: "antenas", label: "Antenas", emoji: "📡", desc: "Telegram conectado y autorizado", scenarios: [1, 4] },
+  { key: "ojos",   label: "Ojos",    emoji: "👁️",  desc: "API key de Claude configurada",  scenarios: [2] },
+  { key: "pinzas", label: "Pinzas",  emoji: "⚙️",  desc: "Cron jobs activos",              scenarios: [3] },
+  { key: "cola",   label: "Cola",    emoji: "🌐",  desc: "Web search / memoria activa",    scenarios: [5] },
+  { key: "cuerpo", label: "Cuerpo",  emoji: "🏠",  desc: "Workspace inicializado",          scenarios: [6] },
+];
+
+// ─── LANGOSTA SVG ──────────────────────────────────────────────────────────
+function LobsterSVG({ state }) {
+  const on  = (hex) => hex;
+  const off = "#1e2244";
+  const onStroke  = "#fdba74";
+  const offStroke = "#252848";
+
+  const ac = (key) => state[key];   // is part active?
+  const dim = state.antenasDim && !state.antenas; // dim antenas
+
+  const aStroke = state.antenas ? "#fb923c" : dim ? "#7c3a10" : offStroke;
+  const aFilter = state.antenas ? "url(#lbGlow)" : "none";
+
+  return (
+    <svg viewBox="0 0 200 314" xmlns="http://www.w3.org/2000/svg"
+      style={{ width: "100%", maxWidth: 158, height: "auto", display: "block", margin: "0 auto" }}>
+      <defs>
+        <filter id="lbGlow" x="-45%" y="-45%" width="190%" height="190%">
+          <feGaussianBlur stdDeviation="3.5" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="lbGlow2" x="-70%" y="-70%" width="240%" height="240%">
+          <feGaussianBlur stdDeviation="6" result="b"/>
+          <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <linearGradient id="lbBodyOn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fb923c"/>
+          <stop offset="100%" stopColor="#c2410c"/>
+        </linearGradient>
+        <linearGradient id="lbBodyOff" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#252848"/>
+          <stop offset="100%" stopColor="#151728"/>
+        </linearGradient>
+      </defs>
+
+      {/* ── ANTENAS ── */}
+      <g className={state.antenas ? "lbst-pulse" : ""}>
+        {/* Long left antenna */}
+        <path d="M 82 96 Q 56 66 18 14"
+          stroke={aStroke} strokeWidth="2.5" fill="none" strokeLinecap="round"
+          filter={aFilter}/>
+        {/* Long right antenna */}
+        <path d="M 118 96 Q 144 66 182 14"
+          stroke={aStroke} strokeWidth="2.5" fill="none" strokeLinecap="round"
+          filter={aFilter}/>
+        {/* Short left antennule */}
+        <path d="M 86 100 Q 68 82 52 74"
+          stroke={state.antenas ? "#fdba74" : dim ? "#4a2010" : "#1e2244"}
+          strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+        {/* Short right antennule */}
+        <path d="M 114 100 Q 132 82 148 74"
+          stroke={state.antenas ? "#fdba74" : dim ? "#4a2010" : "#1e2244"}
+          strokeWidth="1.5" fill="none" strokeLinecap="round"/>
+      </g>
+
+      {/* ── OJOS ── */}
+      <g className={ac("ojos") ? "lbst-pulse" : ""}>
+        {/* Eye stalks */}
+        <line x1="88" y1="108" x2="78" y2="95"
+          stroke={ac("ojos") ? "#f97316" : offStroke} strokeWidth="2" strokeLinecap="round"/>
+        <line x1="112" y1="108" x2="122" y2="95"
+          stroke={ac("ojos") ? "#f97316" : offStroke} strokeWidth="2" strokeLinecap="round"/>
+        {/* Left eye */}
+        <circle cx="76" cy="93" r="7"
+          fill={ac("ojos") ? "#f97316" : off}
+          stroke={ac("ojos") ? onStroke : offStroke} strokeWidth="1.2"
+          filter={ac("ojos") ? "url(#lbGlow)" : "none"}/>
+        {/* Right eye */}
+        <circle cx="124" cy="93" r="7"
+          fill={ac("ojos") ? "#f97316" : off}
+          stroke={ac("ojos") ? onStroke : offStroke} strokeWidth="1.2"
+          filter={ac("ojos") ? "url(#lbGlow)" : "none"}/>
+        {/* Pupils (active only) */}
+        {ac("ojos") && <>
+          <circle cx="74" cy="91" r="2.5" fill="#fff7ed"/>
+          <circle cx="122" cy="91" r="2.5" fill="#fff7ed"/>
+        </>}
+      </g>
+
+      {/* ── CUERPO (carapace) ── */}
+      <g>
+        {/* Main oval */}
+        <ellipse cx="100" cy="158" rx="53" ry="68"
+          fill={ac("cuerpo") ? "url(#lbBodyOn)" : "url(#lbBodyOff)"}
+          stroke={ac("cuerpo") ? onStroke : offStroke} strokeWidth="1.5"
+          filter={ac("cuerpo") ? "url(#lbGlow)" : "none"}
+          className={ac("cuerpo") ? "lbst-pulse" : ""}/>
+        {/* Rostrum (head spike) */}
+        <polygon points="100,90 88,110 112,110"
+          fill={ac("cuerpo") ? "#ea580c" : "#1e2244"}
+          stroke={ac("cuerpo") ? onStroke : offStroke} strokeWidth="1"/>
+        {/* Body grooves */}
+        <path d="M 66 148 Q 100 153 134 148"
+          stroke={ac("cuerpo") ? "#c2410c" : "#151728"} strokeWidth="1" fill="none"/>
+        <path d="M 62 166 Q 100 171 138 166"
+          stroke={ac("cuerpo") ? "#c2410c" : "#151728"} strokeWidth="1" fill="none"/>
+        <path d="M 64 184 Q 100 188 136 184"
+          stroke={ac("cuerpo") ? "#c2410c" : "#151728"} strokeWidth="1" fill="none"/>
+        {/* Dorsal line */}
+        <line x1="100" y1="110" x2="100" y2="222"
+          stroke={ac("cuerpo") ? "#c2410c" : "#151728"} strokeWidth="1"/>
+        {/* Walking legs (3 pairs) */}
+        {[-1,1].map(s => [134,152,170].map((y,i) => (
+          <line key={`wl${s}${i}`}
+            x1={100+s*51} y1={y} x2={100+s*82} y2={y+9}
+            stroke={ac("cuerpo") ? "#c2410c" : "#1a1c35"} strokeWidth="1.5" strokeLinecap="round"/>
+        )))}
+      </g>
+
+      {/* ── PINZAS (chelipeds) ── */}
+      <g className={ac("pinzas") ? "lbst-pulse" : ""}>
+        {/* Left arm */}
+        <path d="M 49 130 C 35 120 20 120 12 132"
+          stroke={ac("pinzas") ? "#f97316" : offStroke}
+          strokeWidth="7" fill="none" strokeLinecap="round"
+          filter={ac("pinzas") ? "url(#lbGlow)" : "none"}/>
+        {/* Left upper finger */}
+        <path d="M 12 132 C 2 119 4 106 17 108 C 26 110 36 121 38 130"
+          fill={ac("pinzas") ? "#f97316" : off}
+          stroke={ac("pinzas") ? onStroke : offStroke} strokeWidth="1"/>
+        {/* Left lower finger */}
+        <path d="M 12 132 C 2 145 6 160 19 157 C 30 155 38 142 38 130"
+          fill={ac("pinzas") ? "#ea580c" : "#151728"}
+          stroke={ac("pinzas") ? onStroke : offStroke} strokeWidth="1"/>
+
+        {/* Right arm */}
+        <path d="M 151 130 C 165 120 180 120 188 132"
+          stroke={ac("pinzas") ? "#f97316" : offStroke}
+          strokeWidth="7" fill="none" strokeLinecap="round"
+          filter={ac("pinzas") ? "url(#lbGlow)" : "none"}/>
+        {/* Right upper finger */}
+        <path d="M 188 132 C 198 119 196 106 183 108 C 174 110 164 121 162 130"
+          fill={ac("pinzas") ? "#f97316" : off}
+          stroke={ac("pinzas") ? onStroke : offStroke} strokeWidth="1"/>
+        {/* Right lower finger */}
+        <path d="M 188 132 C 198 145 194 160 181 157 C 170 155 162 142 162 130"
+          fill={ac("pinzas") ? "#ea580c" : "#151728"}
+          stroke={ac("pinzas") ? onStroke : offStroke} strokeWidth="1"/>
+      </g>
+
+      {/* ── COLA (abdomen + tail fan) ── */}
+      <g className={ac("cola") ? "lbst-pulse" : ""}>
+        {/* Abdomen segments */}
+        {[0,1,2,3,4].map(i => {
+          const w = 43 - i * 5;
+          const y = 226 + i * 13;
+          return (
+            <rect key={`seg${i}`} x={100 - w/2} y={y} width={w} height={11} rx={5}
+              fill={ac("cola") ? `rgba(249,115,22,${0.92 - i * 0.13})` : off}
+              stroke={ac("cola") ? onStroke : offStroke} strokeWidth="0.5"/>
+          );
+        })}
+        {/* Tail fan — 5 uropods */}
+        <ellipse cx="100" cy="296" rx="14" ry="10"
+          fill={ac("cola") ? "#f97316" : off}
+          stroke={ac("cola") ? onStroke : offStroke} strokeWidth="0.5"
+          filter={ac("cola") ? "url(#lbGlow)" : "none"}/>
+        <ellipse cx="78"  cy="293" rx="13" ry="9" transform="rotate(-18,78,293)"
+          fill={ac("cola") ? "#ea580c" : "#151728"}
+          stroke={ac("cola") ? "#fb923c" : offStroke} strokeWidth="0.5"/>
+        <ellipse cx="122" cy="293" rx="13" ry="9" transform="rotate(18,122,293)"
+          fill={ac("cola") ? "#ea580c" : "#151728"}
+          stroke={ac("cola") ? "#fb923c" : offStroke} strokeWidth="0.5"/>
+        <ellipse cx="58"  cy="287" rx="12" ry="8" transform="rotate(-36,58,287)"
+          fill={ac("cola") ? "#c2410c" : "#151728"}
+          stroke={ac("cola") ? "#fb923c" : offStroke} strokeWidth="0.5"/>
+        <ellipse cx="142" cy="287" rx="12" ry="8" transform="rotate(36,142,287)"
+          fill={ac("cola") ? "#c2410c" : "#151728"}
+          stroke={ac("cola") ? "#fb923c" : offStroke} strokeWidth="0.5"/>
+      </g>
+    </svg>
+  );
+}
+
 // ─── COMPONENTE PRINCIPAL ──────────────────────────────────────────────────
 export default function OpenClawSimulator() {
   const [activeIdx, setActiveIdx] = useState(0);
@@ -352,6 +539,22 @@ export default function OpenClawSimulator() {
   const termRef = useRef(null);
   const inputRef = useRef(null);
   const scenario = SCENARIOS[activeIdx];
+
+  // Lobster state derived from completed scenarios
+  const lobsterState = {
+    antenas:     completed.has(1) && completed.has(4), // Gateway + Telegram autorizado
+    antenasDim:  completed.has(1) || completed.has(4), // at least one
+    ojos:        completed.has(2),   // API key
+    pinzas:      completed.has(3),   // Cron jobs
+    cola:        completed.has(5),   // Web search / memoria
+    cuerpo:      completed.has(6),   // Workspace
+  };
+  const lobsterActiveCount = [lobsterState.antenas, lobsterState.ojos, lobsterState.pinzas, lobsterState.cola, lobsterState.cuerpo].filter(Boolean).length;
+  const lobsterHealth = lobsterActiveCount === 0 ? { label: "Sin configurar", color: "#4a5080", dot: "⚫" }
+    : lobsterActiveCount < 2 ? { label: "Iniciando...",        color: "#f87171", dot: "🔴" }
+    : lobsterActiveCount < 4 ? { label: "Configuración parcial", color: "#fbbf24", dot: "🟡" }
+    : lobsterActiveCount < 5 ? { label: "Casi listo",          color: "#60a5fa", dot: "🔵" }
+    : { label: "LOBO completamente configurado 🎉", color: "#4ade80", dot: "🟢" };
 
   // Load journals from storage
   useEffect(() => {
@@ -807,9 +1010,10 @@ export default function OpenClawSimulator() {
               display: "flex"
             }}>
               {[
-                { id: "log", label: "📋 Session Log" },
+                { id: "langosta", label: "🦞 Langosta" },
+                { id: "log", label: "📋 Log" },
                 { id: "journal", label: "📝 Journal" },
-                { id: "config", label: "⚙️ Config roto" }
+                { id: "config", label: "⚙️ Config" }
               ].map(t => (
                 <button key={t.id} onClick={() => setRightTab(t.id)} style={{
                   flex: 1,
@@ -965,6 +1169,91 @@ export default function OpenClawSimulator() {
                       );
                     })}
                   </pre>
+                </div>
+              </div>
+            )}
+
+            {/* ── LANGOSTA tab ── */}
+            {rightTab === "langosta" && (
+              <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                {/* Header */}
+                <div style={{ padding: "10px 14px", borderBottom: "1px solid #1a1c30", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ fontSize: 11, color: "#4a5080" }}>Estado de LOBO</div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: lobsterHealth.color }}>
+                    {lobsterHealth.dot} {lobsterHealth.label}
+                  </div>
+                </div>
+                {/* Scroll area */}
+                <div style={{ flex: 1, overflowY: "auto", padding: "14px 12px" }}>
+
+                  {/* SVG lobster */}
+                  <LobsterSVG state={lobsterState} />
+
+                  {/* Parts legend */}
+                  <div style={{ marginTop: 14 }}>
+                    <div style={{ fontSize: 10, color: "#2a3050", textTransform: "uppercase", letterSpacing: 1, marginBottom: 6, textAlign: "center" }}>
+                      Partes del bot
+                    </div>
+                    {LOBSTER_PARTS.map(({ key, label, emoji, desc, scenarios }) => {
+                      const active = lobsterState[key];
+                      const partial = key === "antenas" && lobsterState.antenasDim && !active;
+                      return (
+                        <div key={key} style={{
+                          display: "flex", alignItems: "center", gap: 8,
+                          padding: "6px 4px", borderBottom: "1px solid #0f1020"
+                        }}>
+                          {/* Status dot */}
+                          <div style={{
+                            width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+                            background: active ? "#f97316" : partial ? "#7c3a10" : "#1e2244",
+                            boxShadow: active ? "0 0 8px #f97316" : partial ? "0 0 4px #7c3a10" : "none",
+                            transition: "all 0.5s"
+                          }} />
+                          {/* Info */}
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{
+                              fontSize: 12, fontWeight: 600,
+                              color: active ? "#fb923c" : partial ? "#7c3a10" : "#4a5080"
+                            }}>
+                              {emoji} {label}
+                              {partial && <span style={{ fontSize: 10, color: "#7c3a10", marginLeft: 4 }}>parcial</span>}
+                            </div>
+                            <div style={{ fontSize: 10, color: "#2a3050", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{desc}</div>
+                          </div>
+                          {/* Badge */}
+                          <div style={{
+                            fontSize: 10, flexShrink: 0,
+                            color: active ? "#4ade80" : partial ? "#fbbf24" : "#2a3050",
+                            background: active ? "#0a2010" : partial ? "#1a1400" : "#0f1020",
+                            border: `1px solid ${active ? "#1a4020" : partial ? "#2a2000" : "#1e2040"}`,
+                            borderRadius: 4, padding: "1px 5px"
+                          }}>
+                            {active ? "✓ listo" : `Esc. ${scenarios.join("+")}`}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Tip / call-to-action */}
+                  <div style={{
+                    marginTop: 14,
+                    background: "#0a0c1a",
+                    border: "1px solid #1e2040",
+                    borderRadius: 8,
+                    padding: "10px 12px",
+                    fontSize: 11,
+                    color: "#4a5080",
+                    lineHeight: 1.6,
+                    textAlign: "center"
+                  }}>
+                    {lobsterActiveCount === 0
+                      ? "Resuelve escenarios para ver la langosta cobrar vida 🦞"
+                      : lobsterActiveCount < 5
+                      ? `${5 - lobsterActiveCount} parte${5 - lobsterActiveCount > 1 ? "s" : ""} más para completar a LOBO`
+                      : "🎉 ¡LOBO está completamente configurado!"
+                    }
+                  </div>
                 </div>
               </div>
             )}
